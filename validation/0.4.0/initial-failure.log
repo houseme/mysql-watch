@@ -1,0 +1,10 @@
+    Updating `rsproxy-sparse` index
+error: failed to select a version for `reqwest`.
+    ... required by package `mysql-watch v0.3.1 (<project>)`
+versions that meet the requirements `^0.13` are: 0.13.5, 0.13.4, 0.13.3, 0.13.2, 0.13.1, 0.13.0
+
+package `mysql-watch` depends on `reqwest` with feature `rustls-tls` but `reqwest` does not have that feature.
+help: available features: __native-tls, __native-tls-alpn, __rustls, __rustls-aws-lc-rs, __tls, blocking, brotli, charset, cookies, default, default-tls, deflate, form, gzip, h2, hickory-dns, http2, http3, json, multipart, native-tls, native-tls-no-alpn, native-tls-vendored, native-tls-vendored-no-alpn, query, rustls, rustls-native-certs, rustls-no-provider, socks, stream, system-proxy, webpki-roots, zstd
+
+
+failed to select a version for `reqwest` which could resolve this conflict

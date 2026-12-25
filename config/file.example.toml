@@ -1,0 +1,25 @@
+[service]
+data_dir = "../data"
+log_dir = "../logs"
+
+[[instances]]
+name = "local-demo"
+mode = "file"
+slow_file = "../examples/slow.log"
+
+[scheduler]
+interval_seconds = 30
+startup_lookback_seconds = 600
+overlap_seconds = 120
+reconcile_interval_seconds = 300
+reconcile_lookback_seconds = 900
+
+[probe]
+interval_seconds = 10
+
+[feishu]
+# Applies to repeated low-priority alerts with identifiable SQL groups.
+cooldown_seconds = 300
+enabled = false
+webhook_env = "MYSQL_WATCH_FEISHU_WEBHOOK"
+secret_env = "MYSQL_WATCH_FEISHU_SECRET"

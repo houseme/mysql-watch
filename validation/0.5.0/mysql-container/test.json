@@ -1,0 +1,151 @@
+{
+  "active": 5,
+  "waiting": 4,
+  "activity_waiters": 2,
+  "longest": 35,
+  "severity": "Emergency",
+  "root": "unknown",
+  "history_status": "available",
+  "incomplete": null,
+  "service_mapping": {
+    "connections": {
+      "12": "fixture",
+      "13": "fixture",
+      "14": "fixture",
+      "15": "fixture",
+      "16": "fixture",
+      "17": "fixture"
+    },
+    "counts": {
+      "fixture": 6
+    },
+    "status": "available",
+    "unmatched": 0
+  },
+  "graph": {
+    "candidate_roots": [
+      {
+        "affected": 5,
+        "thread": 57
+      }
+    ],
+    "cycles": [],
+    "data_edges": [
+      [
+        62,
+        57
+      ]
+    ],
+    "data_evidence": "L4",
+    "data_objects": [
+      {
+        "edge": 0,
+        "schema": "other",
+        "table": "items"
+      }
+    ],
+    "mdl_candidates": [
+      {
+        "evidence": "L3",
+        "holder": 57,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 58
+      },
+      {
+        "evidence": "L3",
+        "holder": 59,
+        "schema": "other",
+        "table": "task",
+        "waiter": 60
+      }
+    ],
+    "queue_hypotheses": [
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 59
+      },
+      {
+        "prior_request": 60,
+        "schema": "other",
+        "table": "task",
+        "waiter": 61
+      }
+    ]
+  },
+  "tables": [
+    {
+      "priority": true,
+      "schema": "cwt25_game",
+      "seconds": 36,
+      "table": "user_activity_info",
+      "waiters": 2
+    },
+    {
+      "priority": false,
+      "schema": "other",
+      "seconds": 32,
+      "table": "task",
+      "waiters": 2
+    }
+  ],
+  "transactions": null,
+  "statement_history": [
+    {
+      "digest": "f1f8edbc535644d4fa2e5ad5baf99d7f9969a07b713c02f27347f0fa6be3fc9d",
+      "duration_ms": 0.045,
+      "event_id": 7,
+      "rows_affected": 0,
+      "rows_examined": 1,
+      "template": "SELECT * FROM ? ? ? FOR UPDATE",
+      "thread": 57
+    },
+    {
+      "digest": "e0966201ce641d9ad96fabb45216e1e5941e0ee8cb85dbb50374cfc3a571702c",
+      "duration_ms": 0.096875,
+      "event_id": 6,
+      "rows_affected": 0,
+      "rows_examined": 1,
+      "template": "SELECT * FROM ? ? ?",
+      "thread": 57
+    },
+    {
+      "digest": "d1b44b0c19af710b5a679907e284acd2ddc285201794bc69a2389d77baedddae",
+      "duration_ms": 0.011458,
+      "event_id": 5,
+      "rows_affected": 0,
+      "rows_examined": 1,
+      "template": "SELECT ?",
+      "thread": 57
+    },
+    {
+      "digest": "55fa5810fbb2760e86d578526176c1497b134d4ef3dd0863dd78b1c5e819848c",
+      "duration_ms": 0.01325,
+      "event_id": 3,
+      "rows_affected": 0,
+      "rows_examined": 0,
+      "template": "BEGIN",
+      "thread": 57
+    },
+    {
+      "digest": null,
+      "duration_ms": 0.01225,
+      "event_id": 2,
+      "rows_affected": 0,
+      "rows_examined": 0,
+      "template": null,
+      "thread": 57
+    },
+    {
+      "digest": "44e35cee979ba420eb49a8471f852bbe15b403c89742704817dfbaace0d99dbb",
+      "duration_ms": 0.059084,
+      "event_id": 1,
+      "rows_affected": 0,
+      "rows_examined": 1,
+      "template": "SELECT ? LIMIT ?",
+      "thread": 57
+    }
+  ]
+}

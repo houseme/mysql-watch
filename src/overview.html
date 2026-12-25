@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>MySQL Watch · 运行回顾</title>
+<style>
+*{box-sizing:border-box}body{background:#eef3f5;color:#183048;font:15px/1.65 system-ui;margin:0}main{max-width:1100px;background:white;margin:3vh auto;padding:4%;border-top:6px solid #00776b}header{display:flex;justify-content:space-between;flex-wrap:wrap;color:#00685e;font-weight:650;letter-spacing:.08em}h1{margin:24px 0 20px;font-size:30px}h2{font-size:19px;margin:32px 0 8px}section{display:grid;grid-template-columns:repeat(4,1fr);background:#10304a;color:white;border-radius:12px;padding:18px 0}section div{padding:6px 18px;border-left:1px solid #436077}strong{display:block;font-size:30px;color:#82ecce}aside{background:#fff3db;color:#714509;padding:12px;margin:16px 0}article{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}td,th{text-align:right;padding:11px 7px;border-bottom:1px solid #e2ebea}th:first-child{text-align:left}thead{color:#496078;background:#f4f8f9}p,footer{color:#526979;font-size:13px}meter{width:58px}footer{border-top:2px solid #0a786c;padding-top:12px;margin-top:24px}@media(max-width:680px){section{grid-template-columns:1fr 1fr}main{margin:0}}@media print{main{margin:0;padding:1%}table{font-size:10px}section{background:white;color:#183048}strong{color:#00776b}article{overflow:visible}}
+</style><main>
+<header><span>MYSQL WATCH　/　运营回顾</span><span>@START@ — @END@ · 北京时间</span></header>
+<h1>数据库运行回顾</h1>
+<section>@CARDS@</section><aside>@NOTE@</aside>
+<h2>性能与排查优先级</h2>
+<article><table><thead><tr><th>实例</th><th>本期慢查询</th><th>前期</th><th>最长</th><th>≥30 秒</th><th>扫描≥百万行</th><th>锁快照</th><th>采集覆盖</th><th>建议</th></tr></thead><tbody>@ROWS@</tbody></table></article>
+<p>按来源时间统计慢日志，前期为紧邻的等长周期。覆盖按当前采集间隔估算，每时段至多计一次成功。零条表示未收录，不能证明业务正常。锁快照可能反复观察到同一次等待。</p>
+<h2>事件处理与资源使用</h2>
+<article><table><thead><tr><th>实例</th><th>采集失败</th><th>事故记录</th><th>待归档</th><th>通知成功</th><th>投递失败</th><th>重复抑制</th><th>模型请求预留</th></tr></thead><tbody>@OPS@</tbody></table></article>
+<p>事件按观察时间计，含严重慢日志批次。待归档是导出时的状态。通知与模型数据仅从启用计量后开始累计，预留含失败尝试，不作为结算依据。</p>
+<footer>本地生成 · 实例按本次配置顺序编号 · 未包含原始 SQL、业务标签或模型文本。对外提供前，请确认聚合数据可以共享。</footer></main></html>

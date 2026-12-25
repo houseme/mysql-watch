@@ -1,0 +1,8 @@
+# Time: 2026-12-23T00:00:00Z
+# Query_time: 2.125 Lock_time: 0.1 Rows_sent: 0 Rows_examined: 9
+SET timestamp=1797984000;
+CALL sp_activity_info(123);
+# Time: 2026-12-23T00:01:00Z
+# Query_time: 12.750 Lock_time: 0.0 Rows_sent: 1 Rows_examined: 1
+SET timestamp=1797984060;
+SELECT 'synthetic sample';

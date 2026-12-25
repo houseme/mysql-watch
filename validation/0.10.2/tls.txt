@@ -1,0 +1,43 @@
+
+running 1 test
+test tls::tests::local_tls_clients ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.03s
+
+configuration valid
+Web administrator ready: admin
+Web mTLS and account gate passed
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+configuration valid
+[orders-a]
+storage connection: Sqlite (schema not tested)
+direct probe only; completed slow log unavailable
+probe connected
+configuration valid
+[local-demo]
+[local-demo] 2026-12-25T01:49:44.547979Z new slow events: 2
+stored 9 records in Mysql
+[local-demo]
+slow: checked=2 mismatches=0
+incident: checked=1 mismatches=0
+frame: checked=1 mismatches=0
+metric: checked=0 mismatches=0
+analysis: checked=4 mismatches=0
+tick: checked=1 mismatches=0
+mysql mTLS passed
+configuration valid
+[local-demo]
+[local-demo] 2026-12-25T01:49:44.883892Z new slow events: 2
+stored 9 records in Postgresql
+[local-demo]
+slow: checked=2 mismatches=0
+incident: checked=1 mismatches=0
+frame: checked=1 mismatches=0
+metric: checked=0 mismatches=0
+analysis: checked=4 mismatches=0
+tick: checked=1 mismatches=0
+postgresql mTLS passed

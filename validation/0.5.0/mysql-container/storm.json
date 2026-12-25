@@ -1,0 +1,222 @@
+{
+  "active": 24,
+  "waiting": 23,
+  "activity_waiters": 21,
+  "longest": 41,
+  "severity": "Emergency",
+  "root": "unknown",
+  "history_status": "access_or_configuration_error",
+  "incomplete": true,
+  "service_mapping": {
+    "connections": {
+      "12": "fixture",
+      "13": "fixture",
+      "14": "fixture",
+      "15": "fixture",
+      "16": "fixture",
+      "17": "fixture",
+      "22": "fixture",
+      "23": "fixture",
+      "24": "fixture",
+      "25": "fixture",
+      "26": "fixture",
+      "27": "fixture",
+      "28": "fixture",
+      "29": "fixture",
+      "30": "fixture",
+      "31": "fixture",
+      "32": "fixture",
+      "33": "fixture",
+      "34": "fixture",
+      "35": "fixture",
+      "36": "fixture",
+      "37": "fixture",
+      "38": "fixture",
+      "39": "fixture",
+      "40": "fixture"
+    },
+    "counts": {
+      "fixture": 25
+    },
+    "status": "available",
+    "unmatched": 0
+  },
+  "graph": {
+    "candidate_roots": [
+      {
+        "affected": 24,
+        "thread": 57
+      }
+    ],
+    "cycles": [],
+    "data_edges": [
+      [
+        62,
+        57
+      ]
+    ],
+    "data_evidence": "L4",
+    "mdl_candidates": [
+      {
+        "evidence": "L3",
+        "holder": 57,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 58
+      },
+      {
+        "evidence": "L3",
+        "holder": 59,
+        "schema": "other",
+        "table": "task",
+        "waiter": 60
+      }
+    ],
+    "queue_hypotheses": [
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 71
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 72
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 73
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 74
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 75
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 76
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 77
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 78
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 79
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 80
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 81
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 82
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 83
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 84
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 85
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 59
+      },
+      {
+        "prior_request": 60,
+        "schema": "other",
+        "table": "task",
+        "waiter": 61
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 67
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 68
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 69
+      },
+      {
+        "prior_request": 58,
+        "schema": "cwt25_game",
+        "table": "user_activity_info",
+        "waiter": 70
+      }
+    ]
+  },
+  "tables": [
+    {
+      "priority": true,
+      "schema": "cwt25_game",
+      "seconds": 41,
+      "table": "user_activity_info",
+      "waiters": 21
+    },
+    {
+      "priority": false,
+      "schema": "other",
+      "seconds": 37,
+      "table": "task",
+      "waiters": 2
+    }
+  ],
+  "transactions": null,
+  "statement_history": null
+}

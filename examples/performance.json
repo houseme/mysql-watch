@@ -1,0 +1,71 @@
+{
+  "environment": "synthetic",
+  "workload": "example",
+  "version": "fixture",
+  "phases": [
+    {
+      "phase": "A1",
+      "enabled": false,
+      "start": 1800000000,
+      "seconds": 1800,
+      "cpu_percent": 30,
+      "tps": 1000,
+      "p95_ms": 10,
+      "p99_ms": 20,
+      "monitor_connections": 0,
+      "business_table_reads": 0,
+      "business_table_writes": 0,
+      "added_errors": 0,
+      "added_lock_waits": 0,
+      "config_changes": 0
+    },
+    {
+      "phase": "B1",
+      "enabled": true,
+      "start": 1800001800,
+      "seconds": 1800,
+      "cpu_percent": 30.5,
+      "tps": 990,
+      "p95_ms": 10.1,
+      "p99_ms": 20.4,
+      "monitor_connections": 1,
+      "business_table_reads": 0,
+      "business_table_writes": 0,
+      "added_errors": 0,
+      "added_lock_waits": 0,
+      "config_changes": 0
+    },
+    {
+      "phase": "B2",
+      "enabled": true,
+      "start": 1800003600,
+      "seconds": 1800,
+      "cpu_percent": 30.5,
+      "tps": 990,
+      "p95_ms": 10.1,
+      "p99_ms": 20.4,
+      "monitor_connections": 1,
+      "business_table_reads": 0,
+      "business_table_writes": 0,
+      "added_errors": 0,
+      "added_lock_waits": 0,
+      "config_changes": 0
+    },
+    {
+      "phase": "A2",
+      "enabled": false,
+      "start": 1800005400,
+      "seconds": 1800,
+      "cpu_percent": 30,
+      "tps": 1000,
+      "p95_ms": 10,
+      "p99_ms": 20,
+      "monitor_connections": 0,
+      "business_table_reads": 0,
+      "business_table_writes": 0,
+      "added_errors": 0,
+      "added_lock_waits": 0,
+      "config_changes": 0
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Time: 2026-12-23T01:00:00Z
+# Query_time: 6.75 Lock_time: 0.2 Rows_sent: 2 Rows_examined: 21
+SET timestamp=1797987600;
+CALL sp_activity_add_byid(1, 2, 3, 4);

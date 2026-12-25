@@ -1,0 +1,67 @@
+max_concurrent_instances = 2
+
+[service]
+data_dir = "../direct-data"
+log_dir = "../direct-logs"
+
+[scheduler]
+interval_seconds = 30
+startup_lookback_seconds = 600
+overlap_seconds = 120
+reconcile_interval_seconds = 300
+reconcile_lookback_seconds = 900
+
+[probe]
+interval_seconds = 10
+
+[feishu]
+enabled = false
+webhook_env = "MYSQL_WATCH_FEISHU_WEBHOOK"
+secret_env = "MYSQL_WATCH_FEISHU_SECRET"
+
+[[instances]]
+name = "orders-a"
+cluster = "orders"
+mode = "direct"
+probe_seconds = 10
+collection_seconds = 30
+# slow_file = "/var/log/mysql/slow.log"
+
+[instances.mysql]
+enabled = true
+host_env = "MW_A_HOST"
+port = 3306
+username_env = "MW_A_USER"
+password_env = "MW_A_PASS"
+# ca = "a-ca.pem"
+# mtls = { cert = "a-client.pem", key = "a-client.key" }
+topology = true
+running_critical_seconds = 30
+critical_tables = ["shop.orders"]
+
+# [instances.feishu]
+# enabled = true
+# webhook_env = "MW_A_WEBHOOK"
+# secret_env = "MW_A_SECRET"
+
+[[instances]]
+name = "orders-b"
+cluster = "orders"
+mode = "direct"
+probe_seconds = 15
+
+[instances.mysql]
+enabled = true
+host_env = "MW_B_HOST"
+port = 3306
+username_env = "MW_B_USER"
+password_env = "MW_B_PASS"
+# ca = "b-ca.pem"
+# mtls = { cert = "b-client.pem", key = "b-client.key" }
+topology = true
+running_critical_seconds = 30
+critical_tables = []
+
+[instances.thresholds]
+warning_query_ms = 2000
+critical_query_ms = 5000

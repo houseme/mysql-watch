@@ -1,0 +1,17 @@
+[
+  {
+    "age_seconds": 0,
+    "channels": [],
+    "cluster": "orders",
+    "instance": "orders-a",
+    "read_only": false,
+    "status": "observed",
+    "truncated": false
+  },
+  {
+    "channels": null,
+    "cluster": "orders",
+    "instance": "orders-b",
+    "status": "unavailable"
+  }
+]

@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>MySQL Watch · 试点经营测算</title>
+<style>
+*{box-sizing:border-box}body{background:#eef2f4;color:#102f46;font:15px/1.6 system-ui}main{max-width:1050px;margin:3vh auto;padding:4%;background:white;border-top:5px solid #01705e}header{display:flex;justify-content:space-between;flex-wrap:wrap;color:#00705d;font-weight:bold}h1{font-size:clamp(24px,4vw,34px);margin:26px 0 6px}p,small{color:#4c6371}form,article{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0}label{font-weight:550}input,button{font:inherit;border:1px solid #acc3c8;border-radius:6px;padding:9px}input{display:block;width:100%;margin-top:6px;color:#10354a}button{background:#006958;color:white;padding:7px 18px;cursor:pointer}article{background:#133752;color:white;border-radius:10px;padding:22px}strong{display:block;font-size:24px;color:#88efce}output{display:block;padding:14px;background:#fff4da;color:#754508}footer{border-top:1px solid #c3d2da;padding-top:16px} @media(max-width:700px){form,article{grid-template-columns:1fr 1fr}}@media print{button{display:none}article,strong{color:black}}
+</style>
+<main><header><span>MYSQL WATCH　/　内部经营测算</span><span>假设场景 · 元 / 月</span></header>
+<h1>每新增一户客户，能承担多少服务工时？</h1>
+<p>调整价格、支持工时与获客投入，比较同一服务方案在不同客户规模下的贡献。默认数字仅用于试算，不代表成交价或实际收入。所有计算均在本页进行。</p>
+<form id="inputs">
+<label>付费客户数<input name="n" type="number" value="20" min="0" max="100000" required></label>
+<label>每户月费<input name="price" type="number" value="1999" min="0" required></label>
+<label>每户月支持工时<input name="hours" type="number" value="3" min="0" step="0.1" required></label>
+<label>每小时完全成本<input name="rate" type="number" value="180" min="0" required></label>
+<label>每户月资源与模型成本<input name="usage" type="number" value="80" min="0" required></label>
+<label>月固定投入<input name="fixed" type="number" value="20000" min="0" required></label>
+<label>当月投放及销售投入<input name="sales" type="number" value="6000" min="0" required></label>
+<label>本月归因新增客户数<input name="wins" type="number" value="3" min="0" required></label>
+<label>每户月收入折损（%）<input name="loss" type="number" value="5" min="0" max="100" step="0.1" required></label>
+</form>
+<button type="reset" form="inputs">恢复示例</button>
+<article id="out" aria-live="polite"></article><output id="advice"></output>
+<h2>口径</h2>
+<p>折后月收入 = 客户数 × 月费 ×（1 − 收入折损比例）。单户贡献 = 折后单户收入 − 支持工时 × 完全成本 − 资源与模型成本。当月经营结余 = 客户数 × 单户贡献 − 固定投入 − 本月投放及销售投入。盈亏平衡户数向上取整。</p>
+<footer><small>获客成本按本月投放及销售投入除以同一批线索的归因成交数估算。静态回收期不含续费流失、回款延迟、税费与一次性交付。月固定投入请勿重复计入上方已分摊的支持工时。试点实施另行核算。</small></footer>
+</main><script>
+function calculate({n,price,hours,rate,usage,fixed,sales,wins,loss}){
+ const net=price*(1-loss/100),unit=net-hours*rate-usage,margin=n*unit-fixed-sales;
+ return {net:n*net,unit,margin,need:unit>0?Math.ceil((fixed+sales)/unit):null,cac:wins?sales/wins:null,months:wins&&unit>0?sales/wins/unit:null,maxHours:rate&&n?(net-usage-(fixed+sales)/n)/rate:null};
+}
+const form=document.querySelector('form'),result=document.querySelector('article'),note=document.querySelector('output');
+function render(){
+ result.replaceChildren();
+ if(!form.checkValidity()){note.textContent='请输入有效的非负数，并将折损控制在 0–100%。';return}
+ const a=calculate(Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)])));
+ const fmt=x=>x===null?'无法估算':x.toLocaleString('zh-CN',{maximumFractionDigits:2});
+ for(const [label,v] of [['折后月收入',a.net],['单户月贡献',a.unit],['当月经营结余',a.margin],['盈亏平衡户数',a.need],['单户获客成本',a.cac],['静态回收期（月）',a.months]]){
+ const block=document.createElement('div'),num=document.createElement('strong');block.textContent=label;num.textContent=fmt(v);block.append(num);result.append(block)}
+ note.textContent=a.unit<=0?'单户贡献非正，先调整服务范围、成本或价格。':a.maxHours===null?'缺少客户或工时成本，无法估算支持上限。':a.maxHours<0?'即使没有支持工时，当前规模也无法覆盖固定成本与销售投入。':'按当前客户数，平均每户每月支持工时应不高于 '+(Math.floor(a.maxHours*100)/100)+' 小时，才能覆盖设定的支出。';
+}
+form.addEventListener('input',render);form.addEventListener('reset',()=>setTimeout(render,0));render();
+</script></html>

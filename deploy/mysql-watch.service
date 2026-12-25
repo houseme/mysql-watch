@@ -1,0 +1,26 @@
+[Unit]
+Description=MySQL Watch
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=mysql-watch
+Group=mysql-watch
+WorkingDirectory=/opt/mysql-watch
+EnvironmentFile=-/etc/mysql-watch/credentials.env
+ExecStart=/opt/mysql-watch/mysql-watch --config /etc/mysql-watch/mysql-watch.toml run
+StateDirectory=mysql-watch
+LogsDirectory=mysql-watch
+UMask=0077
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

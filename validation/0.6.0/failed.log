@@ -1,0 +1,5 @@
+[orders-a]
+[orders-b]
+[orders-a] 2026-12-24T11:59:46.427447Z new slow events: 1
+[orders-b] probe unavailable
+Error: one or more instances failed

@@ -1,0 +1,32 @@
+[
+  {
+    "age_seconds": 53,
+    "channels": [],
+    "cluster": "orders",
+    "instance": "orders-a",
+    "read_only": false,
+    "status": "observed",
+    "truncated": false
+  },
+  {
+    "age_seconds": 0,
+    "channels": [
+      {
+        "applier": {
+          "last_apply_us": null,
+          "remaining_delay_s": null,
+          "state": "OFF",
+          "worker_error": 0
+        },
+        "receiver": "ON",
+        "receiver_error": 0,
+        "source": "orders-a"
+      }
+    ],
+    "cluster": "orders",
+    "instance": "orders-b",
+    "read_only": true,
+    "status": "observed",
+    "truncated": false
+  }
+]

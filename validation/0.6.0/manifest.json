@@ -1,0 +1,58 @@
+{
+  "cloud_status": "disabled",
+  "ended": 1798113472,
+  "files": [
+    "summary.md",
+    "cloud-metrics.json",
+    "affected-services.json",
+    "statement-history.jsonl",
+    "manifest.json",
+    "timeline.jsonl",
+    "pre-incident.jsonl",
+    "processlist.jsonl",
+    "statements.jsonl",
+    "metadata-locks.jsonl",
+    "data-lock-waits.jsonl",
+    "transactions.jsonl",
+    "idle-transactions.jsonl",
+    "affected-tables.json",
+    "recovery.jsonl",
+    "blocking-tree.txt",
+    "blocking-graph.json",
+    "evidence-levels.json",
+    "ddl-candidates.jsonl"
+  ],
+  "frames": 6,
+  "groups": [
+    "SELECT"
+  ],
+  "history_rows": 0,
+  "history_states": [
+    "disabled"
+  ],
+  "id": "MW-1798113432-1798113432814817",
+  "incomplete": 0,
+  "instance": "orders-a",
+  "last": 1798113472,
+  "max_mdl_seconds": 16,
+  "max_query_ms": 20922.774,
+  "peak_active": 2,
+  "root": "unknown",
+  "seq": 6,
+  "service_events": {},
+  "service_states": [
+    "disabled"
+  ],
+  "services": {},
+  "started": 1798113432,
+  "statements": 1,
+  "tables": [
+    "shop.orders"
+  ],
+  "truncated": 0,
+  "unavailable": [
+    "service_mapping",
+    "statement_history",
+    "cloud_metrics"
+  ]
+}

@@ -1,0 +1,10 @@
+    Updating `rsproxy-sparse` index
+     Locking 0 packages to highest Rust 1.100.1 compatible versions
+   Unchanged matchit v0.8.4 (available: v0.8.6)
+note: to see how you depend on a package, run `cargo tree --invert <dep>@<ver>`
+    Checking mysql-watch's dependencies
+note: Re-run with `--verbose --verbose` to show more dependencies
+  latest: 21 packages
+    Checking mysql-watch's dependencies
+note: Re-run with `--verbose --verbose` to show more dependencies
+  latest: 21 packages

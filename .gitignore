@@ -1,0 +1,24 @@
+/target/
+/data/
+/logs/
+/config/mysql-watch.toml
+
+/fleet-data/
+/fleet-logs/
+
+# Local artifacts, test state and credentials
+/dist/
+/output/
+/direct-data/
+/direct-logs/
+.DS_Store
+*.sqlite3
+*.sqlite3-*
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+/config/*.toml
+!/config/*.example.toml
