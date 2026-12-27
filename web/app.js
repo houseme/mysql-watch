@@ -14,7 +14,7 @@ function table(box,headers,rows,empty='所选时段暂无记录'){
  const area=element('div',null,'scroll'),t=element('table');area.append(t);box.append(area);
  const head=t.createTHead().insertRow();headers.forEach(h=>head.append(element('th',h)));
  const body=t.createTBody();
- for(const row of rows){const tr=body.insertRow();for(const value of row){const td=tr.insertCell();if(value instanceof Node)td.append(value);else td.textContent=value??'—'}}
+ for(const row of rows){const tr=body.insertRow();for(const value of row){const td=tr.insertCell();if(value instanceof Node)td.append(value);else{td.textContent=value??'—';if(String(value).length>30){td.title=String(value);td.className='wrap'}}}}
  if(!rows.length)area.append(element('div',empty,'empty'))
 }
 function lockGraph(section,relations){
@@ -44,7 +44,32 @@ function lockGraph(section,relations){
 function card(title,value,caption){
  const c=element('div',null,'card');c.append(element('small',title),element('b',value??'—'),element('small',caption));$('cards').append(c)
 }
+function fleet(){
+ const strip=$('fleet');strip.replaceChildren();
+ for(const v of nodes){
+  const h=v.health,selected=String(v.idx)===$('node').value;
+  const b=btn('',()=>{$('node').value=v.idx;$('node').onchange()});
+  b.setAttribute('aria-pressed',selected);
+  b.append(element('i',null,'dot '+(!h?'':h.failed||h.open?'danger':h.fresh?'ok':'alert')),element('strong',v.instance),
+    element('small',!h?'暂无状态':(h.open?'事故处理中':h.failed?'采集异常':h.fresh?'采集正常':'数据已过期')+' · 待发 '+h.alerts));
+  strip.append(b);if(selected&&strip.scrollWidth>strip.clientWidth)strip.scrollLeft=b.offsetLeft-strip.offsetLeft
+ }
+ $('headline').textContent=$('node').selectedOptions[0]?.text||'实例概览';
+}
+function pulse(d){
+ const box=$('pulse');box.replaceChildren();box.hidden=!d;box.style.display=d?'grid':'none';if(!d)return;
+ const [ok,total]=d.coverage;
+ const row=(label,value)=>{const el=element('div',null,'row');el.append(element('span',label),element('strong',value??'—'));box.append(el)};
+ box.append(element('h2','采集与存储'));
+ row('窗口覆盖率',total?(ok>0&&ok*1000<total?'<0.1':(100*ok/total).toFixed(1))+'% · '+ok+'/'+total:'—');
+ const progress=element('progress');progress.max=total||1;progress.value=ok;progress.setAttribute('aria-label','采集覆盖率');box.append(progress);
+ row('当前存储',d.backend+' · '+({Normal:'正常',Warning:'空间预警',Critical:'空间不足'}[d.disk]??'容量未知'));
+ row('远端待写',d.backend==='Sqlite'?'仅本地':d.remote.items+' 条');
+ row('最近写入 / 刷盘',ms(d.write_ms)+' / '+ms(d.flush_ms));
+ row('累计跳轮 / 通知冷却',(d.skipped??0)+' 次 / '+(d.cooldown??0)+' 秒')
+}
 function summary(){
+ fleet();pulse(data);
  const d=data;
  $('cards').replaceChildren();$('plot').replaceChildren();$('chart').hidden=!d?.logs;
  if(!d)return;
@@ -53,7 +78,7 @@ function summary(){
  card('最长耗时',ms(d.max),'平均 '+ms(d.avg));
  card('元数据锁等待',d.waiting,'活跃样本 '+(d.active??'—'));
  card('待发送通知',d.pending,d.blocked?'目标不匹配，暂停发送':'当前队列');
- const step=(d.now+1-d.start)/24,max=Math.max(...d.buckets,1);
+ const step=(d.end+1-d.start)/24,max=Math.max(...d.buckets,1);
  $('hint').textContent='每格 '+step/60+' 分钟 · 峰值 '+Math.max(...d.buckets)+' 条';
  const hint=$('hint').textContent;
  d.buckets.forEach((v,i)=>{
@@ -63,16 +88,38 @@ function summary(){
  bar.onblur=bar.onmouseleave=()=>{$('hint').textContent=hint};
  if(v)bar.append(element('span',v));$('plot').append(bar)
  });
- $('from').textContent=dt(d.start);$('to').textContent=dt(d.now)
+ $('from').textContent=dt(d.start);$('to').textContent=dt(d.end)
+}
+async function reviews(box){
+ const idx=$('node').value,area=element('div','读取中…');box.append(area);
+ try{
+ const rows=await get('reviews/'+idx);if(!area.isConnected)return;
+ area.replaceChildren(element('small','最近 100 份已有模型结果 · 不会发起新的模型请求。费用按百万分之一货币单位录入。'));
+ if(!rows.length)area.append(element('div','暂无模型建议。请先在授权环境使用 report --llm 生成。','empty'));
+ for(const r of rows){
+  const item=element('details'),grid=element('div',null,'fields'),form=element('form'),note=element('output',null,'notice');
+  const labels={accepted:'采纳',rejected:'拒绝',uncertain:'待确认'};
+  item.append(element('summary',r.period+' · '+r.model+' · '+(labels[r.decision]??'未复核')),element('small','采样 '+dt(r.source_start)+' 至 '+dt(r.source_end)+' · 生成 '+dt(r.generated)+' · 输入 / 输出 Token '+(r.input_tokens??'—')+' / '+(r.output_tokens??'—')),element('p',r.suggestion));
+  const decision=field(grid,'复核结论','select',''),cost=field(grid,'费用（微单位）','number',r.cost_micros??'');
+  for(const [key,text] of Object.entries(labels))decision.add(new Option(text,key));decision.value=r.decision??'uncertain';cost.min=0;cost.max=4294967295;cost.placeholder='留空保留已有费用';
+  const save=element('button','保存复核','primary');form.append(grid,save,note);
+  form.onsubmit=async ev=>{ev.preventDefault();save.disabled=true;
+    try{await post('review/'+idx,{period:r.period,input_hash:r.input_hash,generated:r.generated,decision:decision.value,cost_micros:cost.value===''?null:Number(cost.value)});
+      item.querySelector('summary').textContent=r.period+' · '+r.model+' · '+labels[decision.value];note.textContent='复核已保存';note.style.color='#08766c'
+    }catch(err){note.textContent=err.message;note.style.color=''}finally{save.disabled=false}};
+  item.append(form);area.append(item)
+ }
+ }catch{area.textContent='复核结果暂不可用，请检查权限和数据版本。'}
 }
 function render(){
  const box=$('panel');box.replaceChildren();tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
  if(tab===3){
  const status={disabled:'未开启',unavailable:'不可用',stale:'已过期',observed:'已观测'};
- table(box,['实例','集群','观测状态','只读标志','复制来源 / 接收状态','距今'],nodes.map(v=>[v.instance,v.cluster,status[v.status],v.read_only==null?'—':v.read_only?'是':'否',v.channels?.map(ch=>(ch.source??'未匹配')+' / '+ch.receiver+' · 应用 '+(ch.applier?.state??'未知')+' · 最近应用耗时 '+ms(ch.applier?.last_apply_us==null?null:ch.applier.last_apply_us/1000)+' · 错误 '+(ch.applier?.worker_error??'未知')).join('，')||'—',v.age_seconds==null?'—':v.age_seconds+' s']));
+ table(box,['实例','集群','观测状态','只读标志','复制来源 / 接收状态','距今'],nodes.map(v=>[v.instance,v.cluster,status[v.status],v.read_only==null?'—':v.read_only?'是':'否',v.channels?.map(ch=>(ch.source??'未匹配')+' / '+ch.receiver+' · 应用 '+(ch.applier?.state??'未知')+' · 最近应用耗时 '+ms(ch.applier?.last_apply_us==null?null:ch.applier.last_apply_us/1000)+' · 接收错误 '+(ch.receiver_error??'未知')+' · 应用错误 '+(ch.applier?.worker_error??'未知')+' · 剩余延迟 '+(ch.applier?.remaining_delay_s==null?'未知':ch.applier.remaining_delay_s+' 秒')).join('，')||'—',v.age_seconds==null?'—':v.age_seconds+' s']));
  box.append(element('small','拓扑仅展示当前账号可见的实例。只读标志不能证明主从关系，接收线程运行不代表数据已追平。'));return
  }
  if(!data){box.append(element('div','尚无可用采集数据，请核对实例和采集服务。','empty'));return}
+ if(tab===6){reviews(box);return}
  if(tab===5){
  const remote=data.remote||{};box.append(element('h2','远端持久化'));
  table(box,['待写','字节','最老积压（秒）','上次成功','故障类别','回填进度'],[[remote.items,remote.bytes,remote.oldest_seconds,remote.success?dt(Number(remote.success)):'—',remote.error,remote.backfill]]);
@@ -90,9 +137,24 @@ function render(){
  if(tab===0){
  const row=element('div',null,'row'),input=element('input'),results=element('div');
  input.type='search';input.id='search';input.placeholder='筛选过程名、操作或指纹';input.value=filter;
- row.append(element('small','按来源时间倒序 · 最近 100 条'),input);box.append(row,results);
- const fill=()=>{filter=input.value;results.replaceChildren();table(results,['时间','操作 / 过程 / 指纹','耗时','扫描行数','锁耗时'],data.slow.filter(r=>r[2].toLowerCase().includes(filter.toLowerCase())).map(r=>[dt(r[0]),r[2],ms(r[1]),r[3],ms(r[4])]),!data.logs?'此实例仅进行现场探测，未配置慢日志。':filter?'没有匹配的记录':'所选时段未收录慢查询')};
- input.oninput=fill;fill()
+ const count=element('small'),sort=element('select'),paging=element('div',null,'pager'),note=element('output',null,'notice');
+ sort.add(new Option('最新优先','time'));sort.add(new Option('耗时最高','ms'));sort.add(new Option('扫描最多','rows'));sort.setAttribute('aria-label','已加载记录排序');
+ input.setAttribute('aria-label','筛选已加载记录');row.append(count,sort,input);box.append(row,results,paging,note);
+ const d=data,idx=$('node').value,total=d.buckets.reduce((a,b)=>a+b,0);
+ const fill=()=>{filter=input.value;results.replaceChildren();
+ const visible=d.slow.filter(r=>r[2].toLowerCase().includes(filter.trim().toLowerCase()));
+ if(sort.value!=='time'){const col=sort.value==='ms'?1:3;visible.sort((a,b)=>(b[col]??-1)-(a[col]??-1))}
+ count.textContent='已加载 '+d.slow.length+' / '+total+' 条 · 匹配 '+visible.length+' 条';
+ table(results,['时间','操作 / 过程 / 指纹','耗时','扫描行数','锁耗时'],visible.map(r=>[dt(r[0]),r[2],element('span',ms(r[1]),'pill'),r[3],ms(r[4])]),!d.logs?'此实例仅进行现场探测，未配置慢日志。':filter?'已加载的记录中没有匹配项':'所选时段未收录慢查询')};
+ const more=btn('加载更早 100 条',async()=>{
+   const last=d.slow.at(-1);more.disabled=true;note.textContent='';
+   try{const entries=await get(['slow',idx,d.start,d.end,last[0],last[5]].join('/'));
+     if(data!==d||!paging.isConnected)return;
+     d.slow.push(...entries);fill();more.hidden=entries.length<100||d.slow.length>=total
+   }catch{note.textContent='加载失败，请重试。'}finally{more.disabled=false}
+ });
+ if(d.slow.length&&d.slow.length<total)paging.append(more);
+ sort.onchange=input.oninput=fill;fill()
  }else if(tab===1){
  if(data.waiting==null){box.append(element('div',data.probes?'现场样本过期或探测不可用':'此实例没有启用实时探测','empty'));return}
  box.append(element('small','最近现场 '+dt(data.probe_time)+' · 独立于上方时间范围'+(data.incomplete?' · 样本不完整':'')));
@@ -100,7 +162,7 @@ function render(){
  box.append(element('h2','InnoDB 数据锁'));table(box,['等待线程','阻塞线程'],(data.edges??[]).map(v=>[v[0],v[1]]),data.edges?'未观察到等待关系':'本轮未采集详细锁关系')
  }else{
  box.append(element('small','与所选时间相交的最近 50 起事故'));
- const jump=element('input');jump.placeholder='粘贴 MW- 消息或事故编号';box.append(jump,btn('打开事故',()=>{if(/^MW-[0-9-]{1,90}$/.test(jump.value.trim()))detail(jump.value.trim())}));
+ const jump=element('input');jump.placeholder='粘贴 MW- 消息或事故编号';box.append(jump,btn('打开事故',()=>{if(/^MW-[0-9-]{1,90}$/.test(jump.value.trim()))detail(jump.value.trim());else{jump.setCustomValidity('请填写 MW- 开头的消息或事故编号');jump.reportValidity();jump.oninput=()=>jump.setCustomValidity('')}}));
  table(box,['事件编号','开始','结束','归档','详情'],data.incidents.map(r=>{const b=element('button','查看时间线');b.onclick=()=>detail(r[0]);return [r[0],dt(r[1]),dt(r[2]),r[3]?'待导出':'已导出',b]}))
  }
 }
@@ -122,35 +184,39 @@ async function detail(id,before){
  if(r.history_context){const c=r.history_context;section.append(element('p','历史线程 '+c.thread+' · 同帧连接 '+(c.connection??'无法确认')+' · 节点 '+(c.node?.slice(0,10)??'未知')))}
  const reasons=[r.generation_changed?'连接或节点已切换':'',r.query_failed?'证据查询失败':'',r.truncated?'样本超限截断':'',r.transaction_status?'事务 '+r.transaction_status:''].filter(Boolean);
  if(reasons.length)section.append(element('p',reasons.join(' · ')));
- const relations=[...(edges.data_edges??[]).map(([a,b])=>[a,b,'L4 引擎直接证据','—']),...(edges.mdl_candidates??[]).map(x=>[x.waiter,x.holder,'L3 候选冲突',x.schema+'.'+x.table]),...(edges.queue_hypotheses??[]).map(x=>[x.waiter,x.prior_request,'排队推断',x.schema+'.'+x.table])];
+ const relations=[...(edges.data_edges??r.edges??[]).map(([a,b])=>[a,b,'L4 引擎直接证据','—']),...(edges.mdl_candidates??[]).map(x=>[x.waiter,x.holder,'L3 候选冲突',x.schema+'.'+x.table]),...(edges.queue_hypotheses??[]).map(x=>[x.waiter,x.prior_request,'排队推断',x.schema+'.'+x.table])];
  lockGraph(section,relations);
  table(section,['等待 → 相关线程','证据','对象'],relations.map(([a,b,k,t])=>[a+' → '+b,k,t]));box.append(section)
  }
  }catch{if(seq===detailId)box.textContent='时间线暂不可用，请稍后重试'}
 }
 async function load(){
- const seq=++request;const sel=$('node');let n=sel.value;
+ const seq=++request;const sel=$('node');let n=sel.value,listed=false;
  try{
- const list=await get('nodes');if(seq!==request)return;nodes=list;
- if(!list.length){sel.replaceChildren();data=null;summary();render();$('status').textContent='当前账号尚未获授权，请联系管理员分配实例。';return}
- sel.replaceChildren(...list.map(v=>new Option(v.instance,v.idx)));if(list.some(v=>String(v.idx)===n))sel.value=n;n=sel.value;
+ const list=await get('nodes');if(seq!==request)return;nodes=list;listed=true;
+ if(!list.length){$('settings').disabled=true;sel.replaceChildren();data=null;summary();render();$('status').textContent='当前账号尚未获授权，请联系管理员分配实例。';return}
+ $('settings').disabled=false;sel.replaceChildren(...list.map(v=>new Option(v.instance,v.idx)));if(list.some(v=>String(v.idx)===n))sel.value=n;n=sel.value;
  const deep=new URLSearchParams(location.hash.slice(1));if(deep.has('instance')){const node=list.find(v=>v.instance===deep.get('instance'));if(node){sel.value=node.idx;n=sel.value}}
- const d=await get('view/'+n+'/'+$('range').value);if(seq!==request)return;
- data=d;if(deep.has('incident')&&deep.get('instance')===list.find(v=>String(v.idx)===n).instance){history.replaceState(null,'',location.pathname);detail(deep.get('incident'))}const warn=!d.current||d.blocked||d.incomplete;
+ const daily=$('range').value==='day';
+ if(daily&&!$('date').value)$('date').value=$('date').max;
+ const d=await get(daily?'day/'+n+'/'+$('date').value:'view/'+n+'/'+$('range').value);if(seq!==request)return;
+ data=d;if(deep.has('incident')&&deep.get('instance')===list.find(v=>String(v.idx)===n).instance){history.replaceState(null,'',location.pathname);detail(deep.get('incident'))}const open=nodes.find(v=>String(v.idx)===n)?.health?.open;
+ const warn=open||!d.current||d.blocked||d.incomplete||d.remote.error;
  $('status').className=warn?'warn':'';
- $('status').textContent=(d.current?'采集数据近期已更新':'历史视图 · 请检查采集服务')+'　最近采集 '+dt(d.last)+(d.blocked?'　通知暂停':'')+(d.incomplete?'　现场样本不完整':'')
- }catch{if(seq!==request)return;data=null;$('status').className='fail';$('status').textContent='无法读取本地状态库，请先完成采集或检查实例配置。'}
+ $('status').textContent=(d.current?'采集数据近期已更新':'历史视图 · 请检查采集服务')+'　最近采集 '+dt(d.last)+(open?'　有未结束事故，请查看时间线':'')+(daily?'　历史窗口 '+$('date').value+' · 锁与队列为当前状态':'')+(d.remote.error?'　存储异常':'')+(d.blocked?'　通知暂停':'')+(d.incomplete?'　现场样本不完整':'')
+ }catch{if(seq!==request)return;if(!listed){nodes=[];sel.replaceChildren();$('settings').disabled=true}data=null;$('status').className='fail';$('status').textContent='无法读取本地状态库，请先完成采集或检查实例配置。'}
  summary();render()
 }
 tabs.forEach((b,i)=>b.onclick=()=>{tab=i;render()});$('close').onclick=()=>$('modal').close();
-$('node').onchange=$('range').onchange=()=>{filter='';data=null;summary();render();load()};
-$('refresh').onclick=load;setInterval(()=>{if($('auto').checked&&!document.hidden&&!$('modal').open&&document.activeElement?.id!=='search')load()},30000);
+$('date').max=$('date').value=new Date(Date.now()-16*3600000).toISOString().slice(0,10);
+$('date').onchange=$('node').onchange=$('range').onchange=()=>{$('date').hidden=$('range').value!=='day';filter='';data=null;summary();render();load()};
+$('refresh').onclick=load;setInterval(()=>{if($('auto').checked&&!document.hidden&&!$('modal').open&&tab!==6&&$('date').hidden&&document.activeElement?.id!=='search'&&!(tab===0&&data?.slow?.length>100))load()},30000);
 
 const roles={admin:'管理员',operator:'运维员',viewer:'查看员'};
 async function post(path,data){
  const r=await fetch('/api/'+path,{method:'POST',headers:{'X-MySQL-Watch':'local','Content-Type':'application/json'},body:JSON.stringify(data)});
  if(r.status===401)location.replace('/login');
- if(!r.ok)throw Error(({403:'没有操作权限',409:'操作冲突，请检查账号、保护自身管理员权限或重新打开配置。',429:'操作频繁，请稍后重试。'})[r.status]||'保存失败，请检查字段、密码长度及阈值顺序。');
+ if(!r.ok)throw Error(({403:'没有操作权限',409:'内容或权限已变化，请刷新后确认最新版本。',429:'操作频繁，请稍后重试。'})[r.status]||'保存失败，请检查字段、密码长度及阈值顺序。');
  return r.json()
 }
 function modal(title){
@@ -168,7 +234,7 @@ function field(box,title,type,value){
 $('logout').onclick=async()=>{try{await post('logout',{});location.replace('/login')}catch{alert('退出失败，请重试。')}};
 $('settings').onclick=async()=>{
  const idx=$('node').value;
- if(!idx)return;
+ if(!idx||!nodes.some(v=>String(v.idx)===idx))return;
  const box=modal('在线配置 · '+nodes.find(v=>String(v.idx)===idx).instance);
  const seq=++detailId;
  try{
@@ -229,7 +295,7 @@ $('users').onclick=async()=>{
 function identify(){
  get('me').then(p=>{
  $('identity').textContent=p.name+' · '+roles[p.role];
- $('users').hidden=p.role!=='admin';$('settings').hidden=p.role==='viewer';
+ $('reviewTab').hidden=p.role==='viewer';$('users').hidden=p.role!=='admin';$('settings').hidden=p.role==='viewer';
  setTimeout(()=>location.replace('/login'),Math.max(0,p.expires*1000-Date.now()));load()
  }).catch(()=>location.replace('/login'))
 }

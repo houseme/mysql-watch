@@ -593,9 +593,58 @@ async fn update(
     })
     .await
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Review {
+    period: String,
+    input_hash: String,
+    generated: i64,
+    decision: String,
+    cost_micros: Option<u32>,
+}
+async fn review(
+    State(a): State<Auth>,
+    Extension(p): Extension<Principal>,
+    Path(idx): Path<usize>,
+    Json(input): Json<Review>,
+) -> Reply {
+    let cfg = a.configs.get(idx).ok_or(Code::NOT_FOUND)?.clone();
+    if !matches!(p.role.as_str(), "admin" | "operator") || !p.allows(&cfg) {
+        return Err(Code::FORBIDDEN);
+    }
+    if !matches!(
+        input.decision.as_str(),
+        "accepted" | "rejected" | "uncertain"
+    ) {
+        return Err(Code::BAD_REQUEST);
+    }
+    change(a, p, move |control, p| {
+        let db = crate::store::Store::open_existing(&cfg, true)?;
+        db.busy_timeout(std::time::Duration::from_millis(200))?;
+        crate::analysis::review(
+            &db,
+            &input.period,
+            &input.decision,
+            input.cost_micros,
+            Some((&input.input_hash, input.generated)),
+        )?;
+        audit(
+            control,
+            &p.name,
+            "review",
+            &format!(
+                "{} {} {}",
+                cfg.instances[0].name, input.period, input.decision
+            ),
+        )?;
+        Ok(json!({"ok":true}))
+    })
+    .await
+}
 pub fn routes(a: Auth) -> Router {
     Router::new()
         .route("/api/login", post(login))
+        .route("/api/review/{idx}", post(review))
         .route("/api/logout", post(logout))
         .route(
             "/api/me",
@@ -747,6 +796,48 @@ mod tests {
             .await
             .unwrap();
         assert!(lookup(&db, "testkey").unwrap().is_none());
+    }
+    #[tokio::test]
+    async fn review_requires_current_model_and_grant() {
+        let (t, a) = fixture();
+        let (_, p) = sign(&a).await;
+        let call = |user, version| {
+            review(
+                State(a.clone()),
+                Extension(user),
+                Path(0),
+                Json(Review {
+                    period: "d".into(),
+                    input_hash: "hash".into(),
+                    generated: version,
+                    decision: "accepted".into(),
+                    cost_micros: Some(42),
+                }),
+            )
+        };
+        let mut viewer = p.clone();
+        viewer.role = "viewer".into();
+        assert_eq!(call(viewer.clone(), 5).await.unwrap_err(), Code::FORBIDDEN);
+        viewer.role = "operator".into();
+        assert_eq!(call(viewer, 5).await.unwrap_err(), Code::FORBIDDEN);
+        // Use a separate fixture store bound to the configured source.
+        let db = Connection::open(t.path().join("state.sqlite3")).unwrap();
+        db.execute_batch("CREATE TABLE state(k TEXT PRIMARY KEY,v TEXT);CREATE TABLE model_reviews(period,input_hash,model_at,decision,cost_micros,reviewed,PRIMARY KEY(period,input_hash,model_at));").unwrap();
+        db.execute_batch(crate::analysis::SCHEMA).unwrap();
+        db.execute(
+            "INSERT INTO state VALUES('source',?)",
+            [a.configs[0].instances[0].source(&a.configs[0].service.log_dir)],
+        )
+        .unwrap();
+        db.execute("INSERT INTO analysis_results VALUES('d',0,10,'{}','hash','note',1,'test','suggestion',5)",[]).unwrap();
+        assert_eq!(call(p.clone(), 4).await.unwrap_err(), Code::CONFLICT);
+        let _ = call(p, 5).await.unwrap();
+        assert_eq!(
+            db.query_row("SELECT cost_micros FROM model_reviews", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            42
+        );
     }
     #[test]
     fn rate_limit_and_validation() {

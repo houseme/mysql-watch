@@ -191,3 +191,30 @@ fn render(r: &Review) -> String {
         .replace("@OPS@", &ops)
         .replace("@NOTE@", warning)
 }
+
+#[test]
+fn report_dashboard_and_overview_agree_after_restart() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut cfg = Config::load(std::path::Path::new("config/file.example.toml")).unwrap();
+    cfg.service.data_dir = temp.path().join("data");
+    cfg.service.log_dir = temp.path().join("logs");
+    let day = "2026-12-23".parse().unwrap();
+    let (a, b) = history::bounds(day).unwrap();
+    let store = crate::store::Store::open(&cfg).unwrap();
+    crate::coverage::period(&store.db, a - 30, 30).unwrap();
+    crate::coverage::period(&store.db, a + 43200, 45).unwrap();
+    for t in [a, a + 30, a + 43200, b - 1, b] {
+        store
+            .db
+            .execute("INSERT INTO ticks VALUES(?,1)", [t])
+            .unwrap();
+    }
+    drop(store);
+    let summary = read(&cfg, 1, a, b).unwrap();
+    assert_eq!((summary.completed_slots, summary.expected_slots), (4, 2400));
+    let ui = crate::web::window(&cfg, 86400, b - 1).unwrap();
+    assert_eq!(ui["coverage"], serde_json::json!([4, 2400]));
+    let db = crate::store::Store::open_existing(&cfg, false).unwrap();
+    let report = history::report(&cfg, &db, day, None, false, false).unwrap();
+    assert!(report.contains("采集成功 4 轮，失败 0 轮，预计 2400 轮"));
+}

@@ -1,6 +1,6 @@
 # 11 · 测试、发布与试点验收
 
-[手册目录](README.md) · [路线图](../ROADMAP.md) · [当前版本验收](../validation/0.10.2/README.md)
+[手册目录](README.md) · [路线图](../ROADMAP.md) · [当前版本验收](../validation/0.11.0/README.md)
 
 ## 常规开发检查
 
@@ -26,6 +26,8 @@ node --check web/app.js
 | 存储及探测 mTLS | `bash deploy/verify-tls.sh --docker`，临时 MySQL 8.4.13 和 PostgreSQL 17 Alpine | 合法身份成功、缺客户端证书和错误 CA 被拒、数据对账 |
 | 存储中断 | `cargo +stable build --locked --release` 后运行 `bash deploy/verify-outage.sh 1800` | 先连通、冻结两个远端、中途重启、自然追平、六类非空对账 |
 | 锁等待与历史 | 仅在可销毁 TLS MySQL 构造等待后执行 `cargo +stable test --locked isolated_mdl -- --ignored` | 明确数据库版本、权限、跨表场景和历史开启状态，检查未知项 |
+
+仅有 MySQL 8.4.13 镜像时，可执行 `bash deploy/verify-tls.sh --mysql-only`，该模式不验证 PostgreSQL。
 
 脚本见 [TLS 演练](../deploy/verify-tls.sh) 和 [中断演练](../deploy/verify-outage.sh)。容器测试需要 Docker 及脚本指定的本机镜像。中断演练还依赖 sqlite3、shasum、openssl，复制当前 release 二进制，连续运行超过半小时。不要指向生产库。样本日期超出保留期时同步调整模拟日志的时间字段与脚本中的报告日期。锁演练的 MW_LAB_* 变量见 [README](../README.md) 末尾及 [probe 测试](../src/probe.rs)。
 

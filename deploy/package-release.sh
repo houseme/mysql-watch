@@ -28,6 +28,7 @@ for os in macos-arm64 windows-x64 linux-x64; do
   cp config/*.example.toml "$root/config/"
   cp examples/{slow.log,second.log,storm.json,performance.json} business/demo.html "$root/examples/"
   cp README.md ROADMAP.md Cargo.toml Cargo.lock "$root/"
+  cp -R docs "$root/"
   cp -R validation/"$version"/. "$root/validation/$version/"
   find "$root" -type f ! -name 'Cargo.*' -exec sed -i '' -e 's/longyou/example/g;s/cwt25_game/shop/g;s/user_activity_info/orders/g;s/sp_activity_add_byid/sp_order_update/g;s/sp_activity_info/sp_order_info/g' {} +
   cp "$bin" "$root/"

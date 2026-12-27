@@ -54,6 +54,9 @@ pub fn slots(db: &Connection, a: i64, b: i64, default: u64) -> Result<(i64, i64)
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let (mut start, mut step, mut ok, mut expected) = (a, default as i64, 0, 0);
     for (end, next) in changes.into_iter().chain([(b, 0)]) {
+        if next == step {
+            continue;
+        }
         if end > start {
             expected += (end - start + step - 1) / step;
             ok += db.query_row(
@@ -102,4 +105,11 @@ fn midnight_period_and_late_input() {
     assert_eq!(slots(&db, 86340, 86535, 60).unwrap(), (3, 5));
     db.execute("INSERT INTO ticks VALUES(86460,1)", []).unwrap();
     assert_eq!(slots(&db, 86340, 86535, 60).unwrap(), (4, 5));
+}
+
+#[test]
+fn same_initial_step_does_not_split_a_slot() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("create table schedule(t integer primary key,seconds);create table ticks(t,ok);insert into schedule values(13,30);insert into ticks values(12,1),(13,1)").unwrap();
+    assert_eq!(slots(&db, 0, 86400, 30).unwrap(), (1, 2880));
 }

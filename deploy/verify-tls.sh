@@ -64,23 +64,32 @@ reject request
 reject request -cert alien.pem -key alien.key
 kill "$web_pid";wait "$web_pid";unset web_pid
 echo 'Web mTLS and account gate passed'
-if [[ ${1:-} != --docker ]];then exit 0;fi
+case ${1:-} in
+  --docker) backends=(mysql postgresql);;
+  --mysql-only) backends=(mysql);;
+  '') exit 0;;
+  *) echo "Usage: $0 [--docker|--mysql-only]" >&2; exit 2;;
+esac
 mkdir db
 cp ca.pem server.pem server.key db/
 openssl rand -hex 24 >db/password
 export MW_A_HOST=127.0.0.1 MW_A_USER=observer MW_A_PASS="$(cat db/password)"
 mysql_id=$(docker run --pull never --rm -d -p 127.0.0.1::3306 -v "$lab/db:/lab:ro" -e MYSQL_ROOT_PASSWORD_FILE=/lab/password -e MYSQL_USER=observer -e MYSQL_PASSWORD_FILE=/lab/password -e MYSQL_DATABASE=observations mysql:8.4.13 --ssl-ca=/lab/ca.pem --ssl-cert=/lab/server.pem --ssl-key=/lab/server.key)
+if [[ $1 = --docker ]];then
 pg_id=$(docker run --pull never --rm -d -p 127.0.0.1::5432 -v "$lab/db:/lab:ro" -e POSTGRES_PASSWORD_FILE=/lab/password -e POSTGRES_USER=observer -e POSTGRES_DB=observations --entrypoint sh postgres:17-alpine -ec 'cp /lab/server.key /tmp/server.key;chown postgres /tmp/server.key;chmod 600 /tmp/server.key;exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/lab/server.pem -c ssl_key_file=/tmp/server.key -c ssl_ca_file=/lab/ca.pem')
+fi
 for n in {1..50};do
- if docker exec "$mysql_id" sh -ec 'MYSQL_PWD="$(cat /lab/password)" mysql -h127.0.0.1 -uroot -e "SELECT 1"' >/dev/null 2>&1 && docker exec "$pg_id" pg_isready -h 127.0.0.1 -U observer -d observations >/dev/null;then break;fi
+ if docker exec "$mysql_id" sh -ec 'MYSQL_PWD="$(cat /lab/password)" mysql -h127.0.0.1 -uroot -e "SELECT 1"' >/dev/null 2>&1 && { [[ $1 = --mysql-only ]] || docker exec "$pg_id" pg_isready -h 127.0.0.1 -U observer -d observations >/dev/null; };then break;fi
  sleep 1
 done
 docker exec -i "$mysql_id" sh -ec 'MYSQL_PWD="$(cat /lab/password)" mysql -uroot' <<'SQL'
 ALTER USER 'observer'@'%' REQUIRE X509;
 GRANT SELECT ON performance_schema.* TO 'observer'@'%';
 SQL
+if [[ $1 = --docker ]];then
 docker exec "$pg_id" sh -ec 'printf "hostssl observations observer all scram-sha-256 clientcert=verify-full\nhost observations observer all reject\n" > "$PGDATA/pg_hba.conf";psql -U observer -d observations -c "SELECT pg_reload_conf()"'
-for db in mysql postgresql;do
+fi
+for db in "${backends[@]}";do
  id=$mysql_id
  if [[ $db = postgresql ]];then id=$pg_id;fi
  dbport=$(docker port "$id"|awk -F: '/127.0.0.1/{print $NF;exit}')

@@ -432,3 +432,24 @@ mod cost_tests {
         );
     }
 }
+
+pub fn reviews(db: &Connection) -> Result<Vec<String>> {
+    let mut q=db.prepare("SELECT json_object('period',a.period,'input_hash',a.input_hash,'source_start',a.start_utc,'source_end',a.end_utc,'model',a.model,'suggestion',a.model_conclusion,'generated',a.model_at,'input_tokens',u.input_tokens,'output_tokens',u.output_tokens,'decision',r.decision,'cost_micros',r.cost_micros,'reviewed',r.reviewed) FROM analysis_results a LEFT JOIN model_reviews r ON r.period=a.period AND r.input_hash=a.input_hash AND r.model_at=a.model_at LEFT JOIN model_usage u ON u.source_start=a.start_utc AND u.source_end=a.end_utc AND u.generated=a.model_at AND u.model=a.model WHERE a.model_conclusion IS NOT NULL ORDER BY a.model_at DESC LIMIT 100")?;
+    Ok(q.query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?)
+}
+pub fn review(
+    db: &Connection,
+    period: &str,
+    decision: &str,
+    cost: Option<u32>,
+    version: Option<(&str, i64)>,
+) -> Result<()> {
+    ensure!(
+        matches!(decision, "accepted" | "rejected" | "uncertain"),
+        "invalid decision"
+    );
+    let (hash, time) = version.unzip();
+    ensure!(db.execute("INSERT INTO model_reviews SELECT period,input_hash,model_at,?1,?2,unixepoch() FROM analysis_results WHERE period=?3 AND model_conclusion IS NOT NULL AND (?4 IS NULL OR (input_hash=?4 AND model_at=?5)) ON CONFLICT(period,input_hash,model_at) DO UPDATE SET decision=excluded.decision,reviewed=excluded.reviewed,cost_micros=coalesce(excluded.cost_micros,model_reviews.cost_micros)",params![decision,cost,period,hash,time])?==1,"missing or stale model suggestion");
+    Ok(())
+}

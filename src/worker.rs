@@ -59,9 +59,8 @@ pub(crate) async fn worker(cfg: &Config, command: &Cmd, fleet: &Fleet) -> Result
             matches!(command, Cmd::Report { .. } | Cmd::Review { .. }),
         )?;
         if matches!(command, Cmd::Reviews) {
-            let mut q=db.prepare("SELECT json_object('period',a.period,'source_start',a.start_utc,'source_end',a.end_utc,'model',a.model,'suggestion',a.model_conclusion,'generated',a.model_at,'input_tokens',u.input_tokens,'output_tokens',u.output_tokens,'decision',r.decision,'cost_micros',r.cost_micros,'reviewed',r.reviewed) FROM analysis_results a LEFT JOIN model_reviews r ON r.period=a.period AND r.input_hash=a.input_hash AND r.model_at=a.model_at LEFT JOIN model_usage u ON u.source_start=a.start_utc AND u.source_end=a.end_utc AND u.generated=a.model_at AND u.model=a.model WHERE a.model_conclusion IS NOT NULL ORDER BY a.model_at DESC LIMIT 100")?;
-            for r in q.query_map([], |r| r.get::<_, String>(0))? {
-                println!("{}", r?);
+            for r in analysis::reviews(&db)? {
+                println!("{r}");
             }
             return Ok(());
         }
@@ -79,8 +78,7 @@ pub(crate) async fn worker(cfg: &Config, command: &Cmd, fleet: &Fleet) -> Result
             cost_micros,
         } = command
         {
-            ensure!(db.execute("INSERT INTO model_reviews SELECT period,input_hash,model_at,?1,?2,unixepoch() FROM analysis_results WHERE period=?3 AND model_conclusion IS NOT NULL ON CONFLICT(period,input_hash,model_at) DO UPDATE SET decision=excluded.decision,reviewed=excluded.reviewed,cost_micros=coalesce(excluded.cost_micros,model_reviews.cost_micros)",rusqlite::params![decision,cost_micros,period])?==1,"no model suggestion for period");
-            return Ok(());
+            return analysis::review(&db, period, decision, *cost_micros, None);
         }
         if let Cmd::Report { date, hour, llm } = command {
             let today = Timestamp::now().to_zoned_datetime(history::local()).date();

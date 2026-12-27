@@ -1,6 +1,6 @@
 # MySQL Watch 产品与技术路线图
 
-> 原始规划基线为 v0.9.0。当前 [v0.10.2](Cargo.toml) 进度见[14 项工单核查和 TLS 验收](validation/0.10.2/README.md)，断连演练见[0.10.1 记录](validation/0.10.1/README.md)，前一版本见[逐项验收记录](validation/0.10.0/README.md)。下文保留原始目标供对照。本文用于版本规划和发布评审，部署步骤见 [README](README.md)。后续版本号、周期、指标与分工均为建议，未承诺发布日期。历史验证按原版本标注，不能替代当前候选版验收。
+> 原始规划基线为 v0.9.0。当前 [v0.11.0](Cargo.toml) 进度见[功能核查与 Web 验收](validation/0.11.0/README.md)，历史记录见[14 项工单核查和 TLS 验收](validation/0.10.2/README.md)，断连演练见[0.10.1 记录](validation/0.10.1/README.md)，前一版本见[逐项验收记录](validation/0.10.0/README.md)。下文保留原始目标供对照。本文用于版本规划和发布评审，部署步骤见 [README](README.md)。后续版本号、周期、指标与分工均为建议，未承诺发布日期。历史验证按原版本标注，不能替代当前候选版验收。
 
 ## 1. 下一步做什么
 

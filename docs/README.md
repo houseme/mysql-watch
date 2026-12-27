@@ -1,6 +1,6 @@
-# MySQL Watch 0.10.2 中文手册
+# MySQL Watch 0.11.0 中文手册
 
-这套手册对应 [crate 版本](../Cargo.toml) 和 [当前验收记录](../validation/0.10.2/README.md)。面向在自有网络内运行 MySQL 的开发、DBA、值班和交付人员。当前为未签名内部候选版。长期设计目标见 [Roadmap](../ROADMAP.md)，历次升级细节保留在 [原有 README](../README.md)。
+这套手册对应 [crate 版本](../Cargo.toml) 和 [当前验收记录](../validation/0.11.0/README.md)。面向在自有网络内运行 MySQL 的开发、DBA、值班和交付人员。当前为未签名内部候选版。长期设计目标见 [Roadmap](../ROADMAP.md)，历次升级细节保留在 [原有 README](../README.md)。
 
 ## 从任务进入
 

@@ -1,0 +1,28 @@
+mysql-watch 0.8.0
+[local-demo]
+[local-demo] 2026-12-27T06:19:46.022867Z new slow events: 2
+Web administrator ready: fixture-admin
+[local-demo]
+storage connection: Sqlite (schema not tested)
+slow source accessible; 0 candidate records, no cursor change
+operation completed
+operation completed
+operation completed
+operation completed
+logs/2026-12-27.jsonl: OK
+[local-demo] 2026-12-27T06:19:47.103416Z new slow events: 0
+0.8.0 upgrade PASS
+mysql-watch 0.9.0
+[local-demo]
+[local-demo] 2026-12-27T06:19:47.599465Z new slow events: 2
+Web administrator ready: fixture-admin
+[local-demo]
+storage connection: Sqlite (schema not tested)
+slow source accessible; 0 candidate records, no cursor change
+operation completed
+operation completed
+operation completed
+operation completed
+logs/2026-12-27.jsonl: OK
+[local-demo] 2026-12-27T06:19:48.084694Z new slow events: 0
+0.9.0 upgrade PASS

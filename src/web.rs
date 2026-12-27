@@ -20,7 +20,32 @@ struct Ui {
 }
 type Reply = std::result::Result<Json<Value>, StatusCode>;
 
+fn slow_rows(
+    db: &rusqlite::Connection,
+    start: i64,
+    end: i64,
+    before: (i64, i64),
+) -> Result<Vec<Value>> {
+    let mut q=db.prepare("SELECT t,ms,kind,json_extract(body,'$.rows_examined'),json_extract(body,'$.lock_time_ms'),rowid FROM history WHERE t BETWEEN ?1 AND ?2 AND (t,rowid)<(?3,?4) ORDER BY t DESC,rowid DESC LIMIT 100")?;
+    Ok(
+        q.query_map(params![start, end.min(before.0), before.0, before.1], |r| {
+            Ok(json!([
+                r.get::<_, i64>(0)?,
+                r.get::<_, f64>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, Option<i64>>(3)?,
+                r.get::<_, Option<f64>>(4)?,
+                r.get::<_, i64>(5)?.to_string()
+            ]))
+        })?
+        .collect::<rusqlite::Result<_>>()?,
+    )
+}
 fn data(c: &Config, seconds: i64) -> Result<Value> {
+    window(c, seconds, Timestamp::now().as_second())
+}
+pub(crate) fn window(c: &Config, seconds: i64, end: i64) -> Result<Value> {
+    let base_interval = c.coverage_interval();
     let mut runtime = c.clone();
     if let Ok(v) = access::effective(c) {
         v.apply(&mut runtime);
@@ -30,12 +55,12 @@ fn data(c: &Config, seconds: i64) -> Result<Value> {
     db.busy_timeout(Duration::from_millis(200))?;
     let tx = db.transaction()?;
     let now = Timestamp::now().as_second();
-    let start = now + 1 - seconds;
+    let start = end + 1 - seconds;
     let width = seconds / 24;
     let mut buckets = vec![0i64; 24];
     let mut stmt =
         tx.prepare("SELECT (t-?1)/?3,count(*) FROM history WHERE t BETWEEN ?1 AND ?2 GROUP BY 1")?;
-    for pair in stmt.query_map([start, now, width], |r| {
+    for pair in stmt.query_map([start, end, width], |r| {
         Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))
     })? {
         let (i, n) = pair?;
@@ -43,24 +68,13 @@ fn data(c: &Config, seconds: i64) -> Result<Value> {
     }
     let (max, avg): (Option<f64>, Option<f64>) = tx.query_row(
         "SELECT max(ms),avg(ms) FROM history WHERE t BETWEEN ? AND ?",
-        [start, now],
+        [start, end],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let mut stmt=tx.prepare("SELECT t,ms,kind,json_extract(body,'$.rows_examined'),json_extract(body,'$.lock_time_ms') FROM history WHERE t BETWEEN ? AND ? ORDER BY t DESC LIMIT 100")?;
-    let slow = stmt
-        .query_map([start, now], |r| {
-            Ok(json!([
-                r.get::<_, i64>(0)?,
-                r.get::<_, f64>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, Option<i64>>(3)?,
-                r.get::<_, Option<f64>>(4)?
-            ]))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let slow = slow_rows(&tx, start, end, (i64::MAX, i64::MAX))?;
     let mut stmt=tx.prepare("SELECT id,started,ended,dirty FROM incidents WHERE started<=?2 AND (ended IS NULL OR ended>=?1) ORDER BY started DESC LIMIT 50")?;
     let incidents = stmt
-        .query_map([start, now], |r| {
+        .query_map([start, end], |r| {
             Ok(json!([
                 r.get::<_, String>(0)?,
                 r.get::<_, i64>(1)?,
@@ -91,7 +105,7 @@ fn data(c: &Config, seconds: i64) -> Result<Value> {
         Value::Null
     };
     let remote = crate::backend::stats(&tx)?;
-    let coverage = crate::coverage::slots(&tx, start, now + 1, c.coverage_interval())?;
+    let coverage = crate::coverage::slots(&tx, start, end + 1, base_interval)?;
     let gaps = crate::coverage::gaps(&tx)?;
     let pending: i64 = tx.query_row("SELECT count(*) FROM alerts", [], |r| r.get(0))?;
     let mut q=tx.prepare("SELECT period,substr(conclusion,1,2048) FROM analysis_results ORDER BY start_utc DESC LIMIT 48")?;
@@ -104,7 +118,7 @@ fn data(c: &Config, seconds: i64) -> Result<Value> {
         && state("maintenance")?.as_deref() != Some("failed")
         && state("disk")?.as_deref() != Some("Critical");
     Ok(
-        json!({"delays":crate::coverage::delays(&tx)?,"remote":remote,"coverage":coverage,"gaps":gaps,"now":now,"start":start,"last":last,"current":current,"pending":pending,"blocked":c.feishu.enabled&&state("delivery_blocked")?.as_deref()==Some("1"),
+        json!({"end":end,"backend":format!("{:?}",c.storage.backend),"disk":state("disk")?,"cooldown":stamp("notify_after")?.map(|t|(t-now).max(0)),"write_ms":stamp("write_ms")?,"flush_ms":stamp("flush_ms")?,"skipped":stamp("skipped")?,"delays":crate::coverage::delays(&tx)?,"remote":remote,"coverage":coverage,"gaps":gaps,"now":now,"start":start,"last":last,"current":current,"pending":pending,"blocked":c.feishu.enabled&&state("delivery_blocked")?.as_deref()==Some("1"),
  "probe_time":probe_time,"probes":i.probes(),"logs":!i.probe_only(),"waiting":probe["waiting"],"active":probe["active"],"edges":probe["data_lock_edges"],"tables":probe["tables"],"incomplete":probe["incomplete"]==true||probe["truncated"]==true,
  "reports":reports,"max":max,"avg":avg,"buckets":buckets,"slow":slow,"incidents":incidents}),
     )
@@ -161,6 +175,47 @@ async fn snapshot(
     }
     read(ui, move |c| data(&c[idx], secs)).await
 }
+async fn day(
+    Extension(p): Extension<access::Principal>,
+    State(ui): State<Arc<Ui>>,
+    Path((idx, date)): Path<(usize, String)>,
+) -> Reply {
+    let c = ui.configs.get(idx).ok_or(StatusCode::BAD_REQUEST)?;
+    if !p.allows(c) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let (_, end) = crate::history::bounds(date.parse().map_err(|_| StatusCode::BAD_REQUEST)?)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
+    if end > Timestamp::now().as_second() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    read(ui, move |c| window(&c[idx], 86400, end - 1)).await
+}
+async fn older_slow(
+    Extension(p): Extension<access::Principal>,
+    State(ui): State<Arc<Ui>>,
+    Path((idx, start, end, t, id)): Path<(usize, i64, i64, i64, i64)>,
+) -> Reply {
+    let c = ui.configs.get(idx).ok_or(StatusCode::BAD_REQUEST)?;
+    if !p.allows(c) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    if !matches!(end.checked_sub(start), Some(3599 | 86399 | 604799))
+        || !(start..=end).contains(&t)
+        || id <= 0
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    read(ui, move |c| {
+        Ok(json!(slow_rows(
+            &Store::open_existing(&c[idx], false)?,
+            start,
+            end,
+            (t, id)
+        )?))
+    })
+    .await
+}
 async fn frames(
     Extension(p): Extension<access::Principal>,
     State(ui): State<Arc<Ui>>,
@@ -187,6 +242,60 @@ async fn earlier(
     }
     read(ui, move |c| timeline(&c[idx], &id, before)).await
 }
+fn brief(c: &Config) -> Result<Value> {
+    let db = Store::open_existing(c, false)?;
+    db.busy_timeout(Duration::from_millis(50))?;
+    let (last, probe, alerts, open, failed): (Option<i64>, Option<i64>, i64, bool, bool) = db
+        .query_row(
+            "SELECT (SELECT CAST(v AS INTEGER) FROM state WHERE k='last_success'),
+                (SELECT CAST(v AS INTEGER) FROM state WHERE k='probe_time'),
+                (SELECT count(*) FROM alerts),
+                EXISTS(SELECT 1 FROM incidents WHERE ended IS NULL),
+                EXISTS(SELECT 1 FROM state WHERE
+                  (k IN ('error','maintenance') AND v='failed')
+                  OR (?1 AND k='probe_error' AND v='failed')
+                  OR (?2 AND k='storage_sync' AND v='failed')
+                  OR (k='disk' AND v='Critical')
+                  OR (?3 AND k='delivery_blocked' AND v='1'))",
+            params![
+                c.instances[0].probes(),
+                c.storage.remote.is_some(),
+                c.feishu.enabled
+            ],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+    let mut effective = c.clone();
+    if let Ok(s) = access::effective(c) {
+        s.apply(&mut effective);
+    }
+    let now = Timestamp::now().as_second();
+    let fresh = last.is_some_and(|t| {
+        (0..=3 * effective.coverage_interval() as i64).contains(&now.saturating_sub(t))
+    }) && (!c.instances[0].probes()
+        || probe.is_some_and(|t| {
+            (0..=3 * effective.probe.interval_seconds as i64).contains(&now.saturating_sub(t))
+        }));
+    Ok(json!({"last":last,"alerts":alerts,"open":open,"fresh":fresh,"failed":failed}))
+}
+async fn reviews(
+    Extension(p): Extension<access::Principal>,
+    State(ui): State<Arc<Ui>>,
+    Path(idx): Path<usize>,
+) -> Reply {
+    let cfg = ui.configs.get(idx).ok_or(StatusCode::NOT_FOUND)?;
+    if !matches!(p.role.as_str(), "admin" | "operator") || !p.allows(cfg) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    read(ui, move |c| {
+        let rows = crate::analysis::reviews(&Store::open_existing(&c[idx], false)?)?;
+        Ok(Value::Array(
+            rows.iter()
+                .map(|v| serde_json::from_str(v))
+                .collect::<serde_json::Result<_>>()?,
+        ))
+    })
+    .await
+}
 async fn nodes(Extension(p): Extension<access::Principal>, State(ui): State<Arc<Ui>>) -> Reply {
     read(ui, move |c| {
         let ids: Vec<_> = c
@@ -198,6 +307,7 @@ async fn nodes(Extension(p): Extension<access::Principal>, State(ui): State<Arc<
         let mut rows = topology::snapshot(&scoped)?;
         for (v, id) in rows.iter_mut().zip(ids) {
             v["idx"] = json!(id);
+            v["health"] = brief(&c[id]).unwrap_or(Value::Null);
         }
         Ok(json!(rows))
     })
@@ -258,6 +368,9 @@ fn router(addr: SocketAddr, authority: String, auth: Arc<access::Access>, https:
     .route("/login.js",get(||async{([(header::CONTENT_TYPE,"text/javascript; charset=utf-8")],include_str!("../web/login.js"))}))
     .route("/app.js",get(||async{([(header::CONTENT_TYPE,"text/javascript; charset=utf-8")],include_str!("../web/app.js"))}))
     .route("/api/nodes",get(nodes))
+    .route("/api/reviews/{idx}",get(reviews))
+    .route("/api/day/{idx}/{date}",get(day))
+    .route("/api/slow/{idx}/{start}/{end}/{time}/{row}",get(older_slow))
     .route("/api/view/{idx}/{secs}",get(snapshot))
     .route("/api/frames/{idx}/{id}",get(frames))
     .route("/api/frames/{idx}/{id}/{before}",get(earlier))
@@ -334,6 +447,20 @@ mod tests {
         assert_eq!(timeline(&cfg, "MW-7", i64::MAX).unwrap()[0]["incident"], id);
         assert_eq!(timeline(&cfg, "MW-8", i64::MAX).unwrap(), json!([]));
         assert!(!format!("{v}{rows}").contains("NEVER_SHOW"));
+        for i in 0..105 {
+            db.db
+                .execute(
+                    "INSERT INTO history VALUES(?,?,2000,'UPDATE','{}',?)",
+                    params![format!("sim{i}"), now, now],
+                )
+                .unwrap();
+        }
+        let first = slow_rows(&db.db, now, now, (i64::MAX, i64::MAX)).unwrap();
+        assert_eq!(first.len(), 100);
+        let cursor = first[99][5].as_str().unwrap().parse().unwrap();
+        let next = slow_rows(&db.db, now, now, (now, cursor)).unwrap();
+        assert_eq!(next.len(), 5);
+        assert_eq!(brief(&cfg).unwrap()["open"], true);
         cfg.instances[0].name = "other".into();
         assert!(data(&cfg, 86400).is_err());
     }

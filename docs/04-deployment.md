@@ -5,7 +5,7 @@
 ## 安装前
 
 1. 选目标架构。当前包为 Linux x86_64 musl、Windows x86_64 GNU、macOS Apple Silicon。Windows 包不等于 MSVC 构建。
-2. 在同一目录校验压缩包与可信来源提供的摘要。Unix 使用 `shasum -a 256 -c SHA256SUMS`，只有单个 ZIP 时按该行人工比对。Windows 使用 `Get-FileHash -Algorithm SHA256 文件名.zip`。摘要不证明发行者身份。0.10.2 未签名。
+2. 在同一目录校验压缩包与可信来源提供的摘要。Unix 使用 `shasum -a 256 -c SHA256SUMS`，只有单个 ZIP 时按该行人工比对。Windows 使用 `Get-FileHash -Algorithm SHA256 文件名.zip`。摘要不证明发行者身份。0.11.0 未签名。
 3. 将程序、只读配置和证书放在不可由普通用户改写的位置。数据和归档放在独立持久目录，单独授予服务身份写权限。不要在解压临时目录或版本子目录内保存生产状态。
 4. 先完成 [离线验收](01-quickstart.md)。准备好来源及受限账号后，用同一服务身份验证 check-config、doctor、once --no-notify、status。启动前退出临时采集进程。
 5. 需要随服务启动 Web 时先对实际配置执行 web-admin，并设置 web.enabled。健康端口与 Web 端口必须不同。证书和环境变量均从服务身份的角度检查。
