@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySQL Watch — Slow query and lock monitoring</title>
+<meta name="description" content="A self-hosted Rust monitor for MySQL slow queries, long transactions and lock waits. Investigate incidents across multiple instances.">
+<meta name="theme-color" content="#faf9f5">
+<link rel="icon" href="./asset/mark.svg">
+<link rel="stylesheet" href="./asset/site.css">
+<script defer src="./asset/site.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="shell" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h6l3-9 5 18 3-9h5"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+<symbol id="tree" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M3 17h18l-2-4V9a7 7 0 0 0-14 0v4zm7 4h4"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></symbol>
+</defs></svg>
+<header id="top"><div class="wrap head">
+<a class="brand" href="#top"><img src="./asset/mark.svg" width="35" height="35" alt="">MySQL Watch</a>
+<nav id="nav"><a href="#explore" data-zh="产品演示">Overview</a><a href="#features" data-zh="功能">Features</a><a href="#start" data-zh="快速开始">Quickstart</a><a href="https://github.com/houseme/mysql-watch/tree/main/docs" data-zh="中文文档">Docs (中文)</a><a class="mobile-repo" href="https://github.com/houseme/mysql-watch">GitHub ↗</a></nav>
+<div class="actions"><button id="lang" aria-label="切换到中文"><svg><use href="#globe"/></svg><span>中文</span></button>
+<a class="button dark github" href="https://github.com/houseme/mysql-watch">GitHub <svg><use href="#out"/></svg></a>
+<button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+</div></header>
+<main>
+<div class="wrap hero">
+<div class="intro"><div class="eyebrow"><i></i><span data-zh="私有部署 · Rust 构建">Self-hosted · Built with Rust</span></div>
+<h1><span data-zh="快速定位">Find what’s</span><span data-zh="拖慢 MySQL 的">slowing down</span><em data-zh="关键原因。">MySQL.</em></h1>
+<p data-zh="集中查看多台 MySQL 的慢查询、长事务和锁等待。沿事故时间线追踪阻塞关系，故障恢复后仍能查到当时的证据。">Track slow queries, long transactions and lock waits across MySQL instances. Trace the blocking chain even after the incident clears.</p>
+<div class="ctas"><a class="button primary" href="#start"><span data-zh="快速开始">Get started</span><svg><use href="#arrow"/></svg></a><a class="button" href="#explore"><svg><use href="#pulse"/></svg><span data-zh="查看演示">Explore demo</span></a></div>
+<div class="platforms"><span>Linux</span><b>·</b><span>macOS</span><b>·</b><span>Windows</span></div></div>
+<div class="art"><img src="./asset/stack.svg" width="640" height="520" alt=""><a href="#explore" data-panel="0" data-zh="慢查询">Slow queries</a><a href="#explore" data-panel="1" data-zh="锁等待">Lock waits</a><a href="#explore" data-panel="2" data-zh="长事务">Transactions</a></div>
+</div>
+<section class="wrap console" id="explore" aria-label="Product demo">
+<div class="toolbar"><strong><svg><use href="#pulse"/></svg><span data-zh="实例概览">Instance overview</span></strong><span class="sample" data-zh="模拟数据">Sample data</span><select id="node" aria-label="Instance"><option>orders-primary</option><option>orders-replica</option></select></div>
+<div class="demo"><div class="tabs"><button aria-pressed="true" data-zh="慢查询">Slow queries</button><button aria-pressed="false" data-zh="锁等待">Lock waits</button><button aria-pressed="false" data-zh="事务">Transactions</button></div>
+<div id="insight" aria-live="polite"></div><div class="visual"><svg viewBox="0 0 720 160" preserveAspectRatio="none" id="chart" aria-hidden="true"></svg><div class="axis"><span>09:00</span><span>09:15</span><span>09:30</span><span>09:45</span><span>10:00</span></div></div></div>
+</section>
+<section class="wrap features" id="features">
+<div class="eyebrow"><i></i><span data-zh="核心功能">Capabilities</span></div>
+<h2 data-zh="从告警到事故复盘">From first alert to incident review.</h2>
+<div class="grid">
+<article><svg><use href="#pulse"/></svg><h3 data-zh="慢查询分析">Slow query analysis</h3><p data-zh="从本地文件或腾讯云 CDB 收集慢日志。按耗时和扫描行数定位高开销查询，查看历史趋势。">Read slow logs from files or Tencent Cloud CDB. Compare duration and rows examined to prioritize expensive queries.</p></article>
+<article><svg><use href="#tree"/></svg><h3 data-zh="阻塞链取证">Blocking chains</h3><p data-zh="把跨表数据锁与元数据锁候选关系分开展示。结合空闲事务、历史语句和采集缺口判断根因。">Follow waits across tables. Distinguish engine-reported data locks from possible metadata lock conflicts and inspect idle transactions.</p></article>
+<article><svg><use href="#bell"/></svg><h3 data-zh="告警与恢复">Alerts and recovery</h3><p data-zh="将分级告警发往飞书，跟踪重试和平台确认。用消息编号回查事故，核对恢复时的连续采样。">Route alerts to Feishu, track retries and delivery, then use the message ID to review recovery on the incident timeline.</p></article>
+<article><svg><use href="#stack"/></svg><h3 data-zh="多实例与持久化">Multi-instance storage</h3><p data-zh="各实例在本地 SQLite 中保存独立游标和历史。可同步到 MySQL 或 PostgreSQL，断连后续传并对账。">Keep separate checkpoints in local SQLite. Optionally sync records to MySQL or PostgreSQL and verify them after an outage.</p></article>
+<article><svg><use href="#lock"/></svg><h3 data-zh="访问控制">Access control</h3><p data-zh="按实例授权，使用 TLS 或双向 TLS 保护连接。查看配置变更记录，必要时回滚。">Scope access by role and instance. Configure TLS or mutual TLS, review configuration changes and restore previous settings.</p></article>
+<article><svg><use href="#bars"/></svg><h3 data-zh="报告与复核">Reports and review</h3><p data-zh="在本地生成小时报与日报。按需将数值汇总提交给获准的模型，记录人工复核和费用。">Generate hourly and daily reports locally. Send numeric summaries to an approved model on request, then record decisions and costs.</p></article>
+</div></section>
+<section id="start"><div class="wrap start">
+<div><div class="eyebrow"><i></i><span data-zh="快速开始">Quickstart</span></div>
+<h2 data-zh="先试用两个本地实例。">Try two local instances.</h2>
+<p data-zh="需要仓库访问权限和 Rust stable。首次构建可下载依赖，示例使用随附文件，无需连接 MySQL 或配置云密钥。">You’ll need repository access and stable Rust. The first build may download dependencies. The bundled logs need no database or cloud credentials.</p>
+<p data-zh="首次采集 east 新增 2 条，west 新增 1 条。重复采集应均为 0 条。启动监控台后访问 http://127.0.0.1:19181。">Expect two new records for east and one for west, then zero on a repeat run. After starting the console, visit http://127.0.0.1:19181.</p>
+<a class="link" href="https://github.com/houseme/mysql-watch/blob/main/docs/01-quickstart.md"><span data-zh="阅读中文手册">Quickstart guide in Chinese</span><svg><use href="#out"/></svg></a></div>
+<div class="terminal"><div><svg><use href="#shell"/></svg><span data-zh="终端">Terminal</span><button id="copy" data-zh="复制命令">Copy commands</button></div>
+<pre><code id="cmd">git clone https://github.com/houseme/mysql-watch.git
+cd mysql-watch
+cargo +stable build --release --locked
+./target/release/mysql-watch --config config/fleet.example.toml once --no-notify
+./target/release/mysql-watch --config config/fleet.example.toml web-admin admin
+./target/release/mysql-watch --config config/fleet.example.toml web</code></pre>
+<small data-zh="web-admin 将提示设置密码。Windows 使用 .exe 文件。">web-admin prompts for a password. On Windows use the .exe binary.</small></div>
+</div></section>
+</main>
+<footer class="wrap"><a href="#top" class="brand"><img src="./asset/mark.svg" width="28" height="28" alt="">MySQL Watch</a><span data-zh="v0.11.0 · 内部候选版">v0.11.0 · Internal candidate</span><a href="https://github.com/houseme/mysql-watch/blob/main/ROADMAP.md" data-zh="路线图">Roadmap</a><a href="#top" data-zh="回到顶部 ↑">Back to top ↑</a></footer>
+</body></html>
